@@ -25,6 +25,10 @@ MAX_CHARS = 240
 def main() -> None:
     if not (1 <= len(TEXT) <= MAX_CHARS) or not TEXT.strip():
         raise SystemExit("entry text fails the gate length check")
+    # The printer gets a single line to answer back with: no embedded
+    # newline, and it must land as one complete comeback sentence.
+    if "\n" in TEXT or "\r" in TEXT or not TEXT.endswith("."):
+        raise SystemExit("entry text is not one complete line")
     out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
     out_dir.mkdir(parents=True, exist_ok=True)
     target = out_dir / "entry.txt"
