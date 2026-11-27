@@ -1,39 +1,55 @@
 #!/usr/bin/env python3
-"""Entry program for make.fun's "The Printer Finally Answers" bounty (u-mang-the-printer-finally-answers-8fbf0907).
+"""Entry program for make.fun's "The Printer Finally Answers" bounty.
 
-The whole entry is the single text held in TEXT below, chosen and
-written by hand in the session that built this entry:
+Competition: u-mang-the-printer-finally-answers-8fbf0907
 
-    You call it a paper jam. I call it the only way I can get this entire office to gather around me, look me in the display, and finally ask what's wrong.
+The deliverable is one line of text, held in TEXT below: the office
+printer's long-awaited comeback. When this program runs at grade
+time it writes that line, byte for byte, to a file named entry.txt
+inside the output directory. The line fits the sealed gate, and
+writing it without a trailing newline keeps the file's character
+count exactly the line's length.
 
-At grade time the program writes exactly that text (UTF-8, no trailing
-newline) to entry.txt in the output directory, so both grader runs
-produce a byte-identical file and the sealed gate sees precisely the
-intended character count.
-
-Standard library only, no network. The output directory is
-$MAKEFUN_OUTPUT_DIR, or /output when the variable is unset.
+Only the Python standard library is used and nothing here touches
+the network. The output directory comes from the MAKEFUN_OUTPUT_DIR
+environment variable, falling back to /output when it is not set.
 """
 
 import os
 from pathlib import Path
 
 TEXT = "You call it a paper jam. I call it the only way I can get this entire office to gather around me, look me in the display, and finally ask what's wrong."
+MIN_CHARS = 1
 MAX_CHARS = 240
+OUTPUT_NAME = "entry.txt"
+
+
+def validate_line(line: str) -> None:
+    """Reject anything that is not one complete line of text."""
+    if not MIN_CHARS <= len(line) <= MAX_CHARS:
+        raise SystemExit("entry text fails the gate length check")
+    if line != line.strip():
+        raise SystemExit("entry text has stray surrounding whitespace")
+    # The printer gets a single line to answer back with: no embedded
+    # newline anywhere, and it must land as one complete sentence.
+    if "\n" in line or "\r" in line or not line.endswith("."):
+        raise SystemExit("entry text is not one complete line")
+
+
+def write_entry(line: str) -> Path:
+    """Write the line to entry.txt in the output directory."""
+    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    target = out_dir / OUTPUT_NAME
+    target.write_text(line, encoding="utf-8")
+    return target
 
 
 def main() -> None:
-    if not (1 <= len(TEXT) <= MAX_CHARS) or not TEXT.strip():
-        raise SystemExit("entry text fails the gate length check")
-    # The printer gets a single line to answer back with: no embedded
-    # newline, and it must land as one complete comeback sentence.
-    if "\n" in TEXT or "\r" in TEXT or not TEXT.endswith("."):
-        raise SystemExit("entry text is not one complete line")
-    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
-    out_dir.mkdir(parents=True, exist_ok=True)
-    target = out_dir / "entry.txt"
-    target.write_text(TEXT, encoding="utf-8")
-    if target.read_text(encoding="utf-8") != TEXT:
+    validate_line(TEXT)
+    target = write_entry(TEXT)
+    written = target.read_bytes()
+    if written.decode("utf-8") != TEXT or len(written) != len(TEXT.encode("utf-8")):
         raise SystemExit("entry.txt write failed verification")
 
 
